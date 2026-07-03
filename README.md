@@ -29,30 +29,16 @@ Kafka (real broker, KRaft)          Delta Lakehouse (real Spark)
 
 | # | Deliverable |  | Module | Real infrastructure used |
 |---|---|---|---|---|
-|  | Ingestion — Kafka producer + consumer with schema validation | 20 | `module1_ingest` | Real Apache Kafka broker (KRaft mode, no ZooKeeper, no Docker) via `confluent-kafka`; schema validation is a Pydantic v2 **data contract** (`strict=True`, `Literal` types, `@field_validator`) |
-|  | Delta Lakehouse — bronze/silver/gold with MERGE + schema enforcement | 25 | `module2_storage` | Real `SparkSession` + `delta-spark`; real `DeltaTable.merge()` upsert; explicit `StructType` schema enforced on write |
-|  | RAG pipeline — chunking, embedding, vector index, hybrid search + reranking | 25 | `module4_rag_serve` | Sentence-aware chunking, ChromaDB vector index, BM25 + dense fused via Reciprocal Rank Fusion, cross-encoder reranking, cited answers (Groq LLM or extractive fallback) |
-|  | Orchestration — DAG connecting all modules end-to-end | 15 | `module5_orchestrate` | Dependency-ordered task graph with a quality-gate branch (serve vs. quarantine) |
-|  | Quality gate — Great Expectations-style suite + lineage events | 15 | `module3_quality` | 5 expectations mapped to real `expect_*` calls; OpenLineage-style JSON events per task transition |
+|  | Ingestion — Kafka producer + consumer with schema validation |  | `module1_ingest` | Real Apache Kafka broker (KRaft mode, no ZooKeeper, no Docker) via `confluent-kafka`; schema validation is a Pydantic v2 **data contract** (`strict=True`, `Literal` types, `@field_validator`) |
+|  | Delta Lakehouse — bronze/silver/gold with MERGE + schema enforcement |  | `module2_storage` | Real `SparkSession` + `delta-spark`; real `DeltaTable.merge()` upsert; explicit `StructType` schema enforced on write |
+|  | RAG pipeline — chunking, embedding, vector index, hybrid search + reranking |  | `module4_rag_serve` | Sentence-aware chunking, ChromaDB vector index, BM25 + dense fused via Reciprocal Rank Fusion, cross-encoder reranking, cited answers (Groq LLM or extractive fallback) |
+|  | Orchestration — DAG connecting all modules end-to-end |  | `module5_orchestrate` | Dependency-ordered task graph with a quality-gate branch (serve vs. quarantine) |
+|  | Quality gate — Great Expectations-style suite + lineage events |  | `module3_quality` | 5 expectations mapped to real `expect_*` calls; OpenLineage-style JSON events per task transition |
 
 ## What "real" means here
 
 This started from a mock/simulated version (in-memory Kafka, pandas+parquet standing in for
 Delta) and was upgraded module-by-module:
-
-- **Data contracts** (Day 4, Slide 12) — `TicketContract`/`KBArticleContract` are Pydantic v2
-  models with `ConfigDict(strict=True)`. Invalid records are rejected by the type system itself
-  (`Literal[...]` for `channel`/`priority`) instead of hand-rolled `if` checks, and violations are
-  quarantined to a dead-letter list rather than silently dropped or coerced.
-- **Real Spark + Delta Lake** (Day 1/2 labs) — an actual `SparkSession` configured with
-  `delta-spark`, writing real Delta tables for bronze/silver/gold. Silver uses a genuine
-  `DeltaTable.merge()` (`MERGE INTO` equivalent) so re-running the pipeline never duplicates rows.
-  A schema-enforcement demo proves a mismatched write is rejected rather than silently widening
-  the table.
-- **Real Kafka** (Day 2 pattern) — an actual Apache Kafka broker (v4.3.1) running in KRaft mode
-  (Kafka's ZooKeeper-free metadata mode) as a background process on `localhost:9092`. Messages are
-  produced and consumed with `confluent-kafka`'s real `Producer`/`Consumer`/`AdminClient`, not an
-  in-memory stand-in.
 
 ## Running it
 
